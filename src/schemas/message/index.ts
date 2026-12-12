@@ -1,5 +1,6 @@
 import * as yup from "yup";
 import { attachmentSchema } from "../attachment";
+import { nameOrderSchema } from "../nameOrder";
 import { timestampSchema } from "../utils/timestamp";
 import { toolCallSchema } from "./toolCall";
 
@@ -19,6 +20,8 @@ export const userMessageSchema = baseMessageSchema.shape({
   walkId: yup.string().optional(),
   senderId: yup.string().required(),
   senderName: yup.string().required(),
+  // The sender's nameOrder when the message was sent.
+  senderNameOrder: nameOrderSchema,
   senderAvatarUrl: yup.string().url().optional(),
   // When true, the server skips push notifications and recent-message preview for this message
   suppressNotification: yup.boolean().optional(),

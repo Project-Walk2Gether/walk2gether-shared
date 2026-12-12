@@ -1,7 +1,9 @@
 import * as yup from "yup";
+import type { NameOrder } from "./nameOrder";
 
 export interface GroupMemberSummary {
   displayName?: string | null;
+  nameOrder?: NameOrder | null;
   photoURL?: string | null;
 }
 

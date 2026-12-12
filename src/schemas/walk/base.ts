@@ -1,6 +1,7 @@
 import * as yup from "yup";
 import { objectOf } from "../../utils/objectOf";
 import { meetupTypeSchema } from "../meetupType";
+import { nameOrderSchema } from "../nameOrder";
 import { baseParticipantSchema } from "../participant";
 import { walkRecentMessageSchema } from "./recentMessage";
 import { timestampSchema } from "../utils/timestamp";
@@ -77,6 +78,9 @@ export const walkBaseSchema = yup.object({
   channel: yup.string().oneOf(["app", "whatsapp"]).optional(),
   durationMinutes: yup.number().required().positive().integer(),
   organizerName: yup.string().required(),
+  // The organizer's nameOrder, copied with organizerName. Absent when
+  // organizerName is not one person's name (a group, "Ada & Ben").
+  organizerNameOrder: nameOrderSchema,
   createdByUid: yup.string().required(),
   allowLocationSuggestions: yup.boolean().optional().default(true),
   totalDistanceMiles: yup.number(),

@@ -51,6 +51,7 @@ export function participantFromUser(
   return {
     userUid: userId,
     displayName: displayNameOverride || user.name || "Anonymous",
+    nameOrder: user.nameOrder ?? null,
     photoURL: profilePicUrlOverride ?? user.profilePicUrl ?? null,
     aboutMe: user.aboutMe || undefined,
     includeAboutMeInIntroductions: user.includeAboutMeInIntroductions ?? false,

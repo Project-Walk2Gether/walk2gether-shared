@@ -2,6 +2,7 @@ import * as yup from "yup";
 import { documentReferenceSchema } from "../firestore/documentReference";
 import { availabilitySchema } from "./availability";
 import { currentLocationSchema } from "./location";
+import { nameOrderSchema } from "./nameOrder";
 import { timestampSchema } from "./utils/timestamp";
 
 /**
@@ -12,6 +13,8 @@ export const baseParticipantSchema = yup.object({
   id: yup.string(),
   userUid: yup.string().required(),
   displayName: yup.string().required(),
+  // Copied from the user doc with displayName; needed to shorten it correctly.
+  nameOrder: nameOrderSchema,
   photoURL: yup.string().nullable(),
   aboutMe: yup.string().optional(),
   // Denormalized from the user's includeAboutMeInIntroductions preference.
