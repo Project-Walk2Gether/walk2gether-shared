@@ -89,6 +89,9 @@ export const walkBaseSchema = yup.object({
   // When the walk actually started and ended (set at runtime)
   startedAt: timestampSchema.nullable(),
   endedAt: timestampSchema.nullable(),
+  // When two people were first in a call together, recorded only if that was
+  // before `date`: the walk really began then. Written by the server.
+  callsBeganAt: timestampSchema.nullable().optional(),
   // Set when a friends walk transitions to having zero connected
   // participants before its scheduled end time. Cleared if anyone
   // reconnects. friendsWalkDisconnectCheckTask uses this to end the walk
