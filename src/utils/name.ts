@@ -1,4 +1,5 @@
-export const AGENT_NAME = "Chester";
+/** The AI assistant's name, as people see it (Jottie the pencil, "he"). */
+export const AGENT_NAME = "Jottie";
 
 /**
  * Combine first and last name into the denormalized `name` field.

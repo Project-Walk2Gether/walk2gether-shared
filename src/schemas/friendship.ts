@@ -1,5 +1,6 @@
 import * as yup from "yup";
 import { objectOf } from "../utils/objectOf";
+import { nameOrderSchema } from "./nameOrder";
 import { timestampSchema } from "./utils/timestamp";
 
 export const FRIEND_TAG_OPTIONS = [
@@ -52,6 +53,7 @@ export const friendshipSchema = yup.object({
   userDataByUid: objectOf(
     yup.object({
       name: yup.string().nullable().defined(),
+      nameOrder: nameOrderSchema,
       profilePicUrl: yup.string().nullable(),
       _isSettingUp: yup.boolean().optional(),
     }),

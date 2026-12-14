@@ -37,9 +37,10 @@ export function participantFromUser(
     allowLocationSharingForGroupWalks,
   } = options;
 
-  // For group walks, use the user's preference (default to true if not yet decided)
+  // On a group walk, location is shared only on a clear yes: someone who never
+  // answered (null/undefined) is not shared. Friend walks share by default.
   const isLocationShared =
-    walkType === "group" ? (allowLocationSharingForGroupWalks ?? true) : true;
+    walkType === "group" ? allowLocationSharingForGroupWalks === true : true;
 
   // Get timezone from user data or use browser/system default
   const timezone =
@@ -51,6 +52,7 @@ export function participantFromUser(
   return {
     userUid: userId,
     displayName: displayNameOverride || user.name || "Anonymous",
+    nameOrder: user.nameOrder ?? null,
     photoURL: profilePicUrlOverride ?? user.profilePicUrl ?? null,
     aboutMe: user.aboutMe || undefined,
     includeAboutMeInIntroductions: user.includeAboutMeInIntroductions ?? false,
