@@ -116,7 +116,7 @@ export function hasWalkEnded(rooms: Room[]): boolean {
 
 // --- Post-walk feedback window ----------------------------------------------
 //
-// Post-walk feedback (the quick form + the "Speak with Chester" voice debrief)
+// Post-walk feedback (the quick form + the "Speak with Jottie" voice debrief)
 // is only offered for a limited window after a walk ends. The voice agent worker
 // is held warm only that long (see the functions agentCapacityReconciler), so we
 // gate the interactive feedback sheet to the same window on the client — and use

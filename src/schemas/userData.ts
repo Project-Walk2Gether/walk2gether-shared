@@ -3,6 +3,7 @@ import * as yup from "yup";
 import { documentReferenceSchema } from "../firestore/documentReference";
 import { availabilitySchema } from "./availability";
 import { currentLocationSchema } from "./location";
+import { nameOrderSchema } from "./nameOrder";
 import { timestampSchema } from "./utils/timestamp";
 
 /**
@@ -101,9 +102,12 @@ export const userDataSchema = yup.object({
   id: yup.string(),
   firstName: yup.string().required(),
   lastName: yup.string().required(),
-  // Combined "First Last", kept derived from firstName/lastName for backward
-  // compatibility with the many places that still read `name`.
+  // Combined full name in the order the person chose (see nameOrder), kept
+  // derived from firstName/lastName for backward compatibility with the many
+  // places that still read `name`.
   name: yup.string().required(),
+  // Whether the family name comes first. Absent = never asked.
+  nameOrder: nameOrderSchema,
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
   lastActiveAt: timestampSchema,

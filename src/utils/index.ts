@@ -8,6 +8,7 @@ export * from "./persisted";
 export * from "./remoteParticipantLocations";
 export * from "./sharedSteps";
 export * from "./walks";
+export * from "./walkedTime";
 export * from "./notifications";
 export * from "./inviteReminder";
 export * from "./timezone";
