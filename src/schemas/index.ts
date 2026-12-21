@@ -16,6 +16,7 @@ export * from "./introduction";
 export * from "./group";
 export * from "./inviteAcceptance";
 export * from "./membership";
+export * from "./nameOrder";
 export * from "./legalDocument";
 export * from "./livekitRoomMetadata";
 export * from "./location";

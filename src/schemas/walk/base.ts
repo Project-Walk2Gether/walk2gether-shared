@@ -1,6 +1,7 @@
 import * as yup from "yup";
 import { objectOf } from "../../utils/objectOf";
 import { meetupTypeSchema } from "../meetupType";
+import { nameOrderSchema } from "../nameOrder";
 import { baseParticipantSchema } from "../participant";
 import { walkRecentMessageSchema } from "./recentMessage";
 import { timestampSchema } from "../utils/timestamp";
@@ -77,6 +78,9 @@ export const walkBaseSchema = yup.object({
   channel: yup.string().oneOf(["app", "whatsapp"]).optional(),
   durationMinutes: yup.number().required().positive().integer(),
   organizerName: yup.string().required(),
+  // The organizer's nameOrder, copied with organizerName. Absent when
+  // organizerName is not one person's name (a group, "Ada & Ben").
+  organizerNameOrder: nameOrderSchema,
   createdByUid: yup.string().required(),
   allowLocationSuggestions: yup.boolean().optional().default(true),
   totalDistanceMiles: yup.number(),
@@ -85,6 +89,9 @@ export const walkBaseSchema = yup.object({
   // When the walk actually started and ended (set at runtime)
   startedAt: timestampSchema.nullable(),
   endedAt: timestampSchema.nullable(),
+  // When two people were first in a call together, recorded only if that was
+  // before `date`: the walk really began then. Written by the server.
+  callsBeganAt: timestampSchema.nullable().optional(),
   // Set when a friends walk transitions to having zero connected
   // participants before its scheduled end time. Cleared if anyone
   // reconnects. friendsWalkDisconnectCheckTask uses this to end the walk

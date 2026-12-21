@@ -2,6 +2,7 @@ import * as yup from "yup";
 import { documentReferenceSchema } from "../firestore/documentReference";
 import { availabilitySchema } from "./availability";
 import { currentLocationSchema } from "./location";
+import { nameOrderSchema } from "./nameOrder";
 import { timestampSchema } from "./utils/timestamp";
 
 /**
@@ -12,6 +13,8 @@ export const baseParticipantSchema = yup.object({
   id: yup.string(),
   userUid: yup.string().required(),
   displayName: yup.string().required(),
+  // Copied from the user doc with displayName; needed to shorten it correctly.
+  nameOrder: nameOrderSchema,
   photoURL: yup.string().nullable(),
   aboutMe: yup.string().optional(),
   // Denormalized from the user's includeAboutMeInIntroductions preference.
@@ -58,6 +61,13 @@ export const baseParticipantSchema = yup.object({
   // When the participant actually starts and finishes their walk (used for tracking)
   startedAt: timestampSchema.nullable(),
   finishedAt: timestampSchema.nullable(),
+  // When this person first entered one of the walk's calls (Jottie's room
+  // included), and when they last left one. Written by the server only.
+  // callLeftAt is null while they are in a call, and set again each time they
+  // leave. Never use these for "has left for good" (that is finishedAt); read
+  // them through getWalkedMinutes (utils/walkedTime).
+  callJoinedAt: timestampSchema.nullable(),
+  callLeftAt: timestampSchema.nullable(),
   // Stamped when the participant finishes with Chester (end_chat) and is being
   // matched into their next room. The app shows a brief "getting things ready"
   // loading state instead of the lobby while this is recent (~10s timeout), to
