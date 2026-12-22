@@ -132,6 +132,45 @@ export const userDataSchema = yup.object({
   // Whether the user's "about me" should be used when introducing them in
   // group walks. Opt-in: defaults to false unless the user turns it on.
   includeAboutMeInIntroductions: yup.boolean().default(false),
+  // Set when the person saved or confirmed their About me under the notice
+  // that their Sunday-walk match and the matchmakers will read it
+  // (ABOUT_ME_NOTICE_VERSION, utils/sundayWalks). Until both are set, nothing
+  // shows or uses their About me and they are never suggested to anyone.
+  aboutMeSharedWithMatchesAt: timestampSchema.optional().nullable(),
+  aboutMeNoticeVersion: yup.number().optional().nullable(),
+  // The Sunday walks enrolment (utils/sundayWalks SundayWalksEnrolment).
+  // Written only by the joinSundayWalks / leaveSundayWalks / setSundaySlots
+  // callables. Enrolled people are left out of the weekday matcher.
+  sundayWalks: yup
+    .object({
+      enrolled: yup.boolean().required(),
+      joinedAt: timestampSchema.optional().nullable(),
+      leftAt: timestampSchema.optional().nullable(),
+      slotIds: yup.array().of(yup.string().required()).required(),
+      preferredHours: yup
+        .object({
+          timezone: yup.string().required(),
+          windows: yup
+            .array()
+            .of(
+              yup.object({
+                startMinutes: yup.number().required(),
+                endMinutes: yup.number().required(),
+              }),
+            )
+            .required(),
+        })
+        .optional()
+        .nullable()
+        .default(undefined),
+      firstSundayDate: timestampSchema.optional().nullable(),
+    })
+    .optional()
+    .nullable()
+    .default(undefined),
+  // When the Walks tab's "Join the Sunday walks" card was last dismissed; it
+  // stays hidden for SUNDAY_CARD_DISMISS_DAYS.
+  sundayWalksCardDismissedAt: timestampSchema.optional().nullable(),
   // Recurring "template" availability captured during onboarding. Seeds each
   // week's confirmation prompt; the per-week confirmed availability lives in the
   // users/{uid}/weeklyAvailability subcollection.
