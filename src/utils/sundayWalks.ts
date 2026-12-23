@@ -239,3 +239,162 @@ export function canOfferSundayWhatsapp(phoneNumber: string | null | undefined): 
   if (!phoneNumber) return false;
   return !phoneNumber.replace(/[\s-]/g, "").startsWith("+86");
 }
+
+// ---------------------------------------------------------------------------
+// The weekly answer: "are you walking this Sunday?"
+// ---------------------------------------------------------------------------
+
+/**
+ * users/{uid}/sundayWeeks/{sundayDate}, sundayDate being "YYYY-MM-DD" of that
+ * Sunday. Written by the server: the Thursday check-in job and the
+ * answerSundayWeek callable, which holds answers to the deadline.
+ */
+export interface SundayWeek {
+  /** When we asked; null when they answered on the card first. */
+  askedAt: unknown | null;
+  /** How we asked; null when no channel reached them (the card still asks). */
+  channel: "whatsapp" | "push" | null;
+  answer: "yes" | "skip" | null;
+  /** The Sunday times they said yes to. */
+  slotIds: string[];
+  answeredAt: unknown | null;
+  answeredVia: "app" | "push" | "whatsapp" | null;
+  remindedAt: unknown | null;
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+/** Thursday, local hour, from which we ask. */
+export const SUNDAY_ASK_HOUR = 17;
+/** Everyone reminded has at least this long left to answer. */
+export const SUNDAY_REMINDER_MIN_LEAD_HOURS = 3;
+/** Nothing is sent before 7:00 or from 21:00, local. */
+export const SUNDAY_QUIET_UNTIL_HOUR = 7;
+export const SUNDAY_QUIET_FROM_HOUR = 21;
+
+const DATE_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+const dateKey = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Local wall-clock `hour`:00 on the day `days` after `sundayDate`. */
+function localHourNear(
+  sundayDate: string,
+  days: number,
+  hour: number,
+  timeZone: string,
+): Date {
+  const [y, m, d] = sundayDate.split("-").map(Number);
+  return zonedWallClockToUtc(y, m, d + days, hour, 0, timeZone);
+}
+
+/** A real calendar date that is a Sunday. */
+export function isSundayDate(value: unknown): value is string {
+  if (typeof value !== "string" || !DATE_KEY.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && dateKey(d) === value && d.getUTCDay() === 0;
+}
+
+/** The Sunday an instant of `slot` belongs to, by the slot's own calendar. */
+export function sundayDateOf(slot: SundaySlot, at: Date): string {
+  const p = getLocalParts(at, slot.timezone);
+  return dateKey(new Date(Date.UTC(p.year, p.month - 1, p.day)));
+}
+
+/** When `slot` happens on `sundayDate`. DST-safe in the slot's zone. */
+export function sundaySlotAt(slot: SundaySlot, sundayDate: string): Date {
+  const [hour, minute] = slot.localTime.split(":").map(Number);
+  const [y, m, d] = sundayDate.split("-").map(Number);
+  return zonedWallClockToUtc(y, m, d, hour, minute, slot.timezone);
+}
+
+/** The moment answers for a slot close. */
+export function sundayAnswersCloseAt(startsAt: Date): Date {
+  return new Date(startsAt.getTime() - SUNDAY_ANSWER_DEADLINE_HOURS * HOUR_MS);
+}
+
+/** The slots still open for an answer about `sundayDate`, earliest first. */
+export function openSundaySlots(
+  slots: SundaySlot[],
+  sundayDate: string,
+  now: Date,
+): SundaySlot[] {
+  const at = (s: SundaySlot) => sundaySlotAt(s, sundayDate).getTime();
+  return slots
+    .filter((s) => sundayAnswersCloseAt(new Date(at(s))).getTime() > now.getTime())
+    .sort((a, b) => at(a) - at(b));
+}
+
+/** The Sunday to ask about now: only on a Thursday from 17:00 local. */
+export function sundayToAskAbout(now: Date, timeZone: string): string | null {
+  const p = getLocalParts(now, timeZone);
+  const today = new Date(Date.UTC(p.year, p.month - 1, p.day));
+  if (today.getUTCDay() !== 4 || p.hour < SUNDAY_ASK_HOUR) return null;
+  return dateKey(new Date(today.getTime() + 3 * DAY_MS));
+}
+
+/** The coming Sunday by the local calendar (today, when it is Sunday). */
+export function comingSundayDate(now: Date, timeZone: string): string {
+  const p = getLocalParts(now, timeZone);
+  const today = new Date(Date.UTC(p.year, p.month - 1, p.day));
+  return dateKey(new Date(today.getTime() + ((7 - today.getUTCDay()) % 7) * DAY_MS));
+}
+
+/**
+ * When the This Sunday card starts asking: Thursday 17:00 local, like the
+ * message. Where that is already past the deadline, a day before the deadline.
+ */
+export function sundayCardAsksFrom(
+  sundayDate: string,
+  closesAt: Date,
+  timeZone: string,
+): Date {
+  const ask = localHourNear(sundayDate, -3, SUNDAY_ASK_HOUR, timeZone);
+  return ask.getTime() < closesAt.getTime()
+    ? ask
+    : new Date(closesAt.getTime() - DAY_MS);
+}
+
+/**
+ * When to remind someone who hasn't answered: Friday 08:00 local if that
+ * leaves 3 hours or more before answers close, else Thursday 20:00 if that
+ * does, else never. Both are inside waking hours by construction.
+ */
+export function sundayReminderAt(
+  sundayDate: string,
+  closesAt: Date,
+  timeZone: string,
+): Date | null {
+  const leaves = (at: Date) =>
+    closesAt.getTime() - at.getTime() >= SUNDAY_REMINDER_MIN_LEAD_HOURS * HOUR_MS;
+  const friday = localHourNear(sundayDate, -2, 8, timeZone);
+  if (leaves(friday)) return friday;
+  const thursday = localHourNear(sundayDate, -3, 20, timeZone);
+  return leaves(thursday) ? thursday : null;
+}
+
+/** Whether a push may go out now, by the local clock. */
+export function isSundayWakingHour(now: Date, timeZone: string): boolean {
+  const { hour } = getLocalParts(now, timeZone);
+  return hour >= SUNDAY_QUIET_UNTIL_HOUR && hour < SUNDAY_QUIET_FROM_HOUR;
+}
+
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/** The local weekday of an instant ("Friday"). */
+export function weekdayInZone(at: Date, timeZone: string): string {
+  const p = getLocalParts(at, timeZone);
+  return WEEKDAYS[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
+}
+
+/** The local time of an instant ("9:00 AM"). */
+export function timeInZone(at: Date, timeZone: string): string {
+  const { hour, minute } = getLocalParts(at, timeZone);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}

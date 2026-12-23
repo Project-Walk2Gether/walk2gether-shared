@@ -54,6 +54,12 @@ export const NOTIFICATION_PREFERENCES: NotificationPreferenceInfo[] = [
       "Get a reminder to respond to walk invitations you haven't answered yet",
     defaultValue: true,
   },
+  {
+    key: "sundayWalks",
+    label: "Sunday Walks",
+    description: "Are you walking this Sunday? Asked on Thursdays, with one reminder",
+    defaultValue: true,
+  },
 ];
 
 /**
