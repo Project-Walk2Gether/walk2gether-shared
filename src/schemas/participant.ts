@@ -87,6 +87,9 @@ export const baseParticipantSchema = yup.object({
   chosenLocationOptionId: yup.string().optional(),
   // Whether this participant has opted in to sharing their location with other participants
   isLocationShared: yup.boolean().default(true),
+  // Set when the Walker turned sharing on themselves inside this walk (a yes
+  // for this walk only). Lets a group walk tell a real yes from a default.
+  locationSharedByChoice: yup.boolean().optional(),
   // Whether there's a pending friendship request between current user and this participant
   isPending: yup.boolean().default(false),
   // GPS-derived current location, denormalized from the user's currentLocation
