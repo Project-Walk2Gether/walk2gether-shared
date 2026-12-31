@@ -13,18 +13,31 @@ import type { BaseParticipant, Walk } from "../schemas";
  * - End: when they last left a call, however long after the scheduled end.
  *
  * In-person walks have no calls: from when the walk was started to when it was
- * finished.
+ * finished. Nobody finishes an in-person GROUP walk, so for whoever was there it
+ * runs to the walk's end time, or to when they said they couldn't stay
+ * (inPersonGroupMinutes).
  *
- * Never past walk.endedAt, and never the scheduled end. Null when it isn't
- * known, or not yet (they're still in a call).
+ * Never past walk.endedAt, and otherwise never the scheduled end. Null when it
+ * isn't known, or not yet (they're still in a call, or still walking).
  */
 type WalkedWalk = Pick<
   Walk,
-  "date" | "startedAt" | "endedAt" | "callsBeganAt" | "meetupType"
+  | "type"
+  | "date"
+  | "startedAt"
+  | "endTime"
+  | "endedAt"
+  | "callsBeganAt"
+  | "meetupType"
 >;
 type WalkedParticipant = Pick<
   BaseParticipant,
-  "startedAt" | "finishedAt" | "callJoinedAt" | "callLeftAt"
+  | "status"
+  | "cancelledAt"
+  | "startedAt"
+  | "finishedAt"
+  | "callJoinedAt"
+  | "callLeftAt"
 >;
 
 /** Shown when the time isn't known. */
@@ -36,12 +49,50 @@ type TimestampLike = { toMillis?: () => number } | null | undefined;
 const ms = (value: unknown): number | null =>
   (value as TimestampLike)?.toMillis?.() ?? null;
 
+/**
+ * An in-person group walk with no finish recorded: from Start walk (or the
+ * scheduled start, if nobody tapped it) to the stored end time, which moves when
+ * a walk starts late. walk.endedAt alone is no end: the backend stamps it an
+ * hour after the end time. Null for someone who never came.
+ */
+function inPersonGroupMinutes(
+  walk: WalkedWalk,
+  participant: WalkedParticipant,
+  now: Date,
+): number | null {
+  const wasThere =
+    ms(participant.startedAt) != null ||
+    participant.status === "arrived" ||
+    participant.status === "ready" ||
+    participant.status === "connected";
+  const start = ms(walk.startedAt) ?? ms(walk.date);
+  const endTime = ms(walk.endTime);
+  if (!wasThere || start == null || endTime == null) return null;
+
+  const endedAt = ms(walk.endedAt);
+  if (endedAt == null && now.getTime() < endTime) return null;
+  const end = Math.min(
+    endTime,
+    endedAt ?? endTime,
+    ms(participant.cancelledAt) ?? endTime,
+  );
+  return end > start ? Math.floor((end - start) / 60_000) : null;
+}
+
 /** Whole minutes this person walked, rounded down; null when not known. */
 export function getWalkedMinutes(
   walk: WalkedWalk | null | undefined,
   participant: WalkedParticipant | null | undefined,
+  now: Date = new Date(),
 ): number | null {
   if (!walk || !participant) return null;
+  if (
+    walk.type === "group" &&
+    walk.meetupType === "inPerson" &&
+    ms(participant.finishedAt) == null
+  ) {
+    return inPersonGroupMinutes(walk, participant, now);
+  }
 
   const joined = ms(participant.callJoinedAt);
   let start: number | null;
@@ -79,11 +130,12 @@ export function getWalkedMinutes(
 export function getTotalWalkedMinutes(
   walks: (WalkedWalk & Pick<Walk, "participantsById">)[],
   userId: string | null | undefined,
+  now: Date = new Date(),
 ): number | null {
   let total: number | null = null;
   for (const walk of walks) {
     const minutes = userId
-      ? getWalkedMinutes(walk, walk.participantsById?.[userId])
+      ? getWalkedMinutes(walk, walk.participantsById?.[userId], now)
       : null;
     if (minutes != null) total = (total ?? 0) + minutes;
   }
